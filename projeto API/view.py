@@ -1,5 +1,6 @@
 from flask import Flask, jsonify, request
 from main import app,con
+from funcao import *
 
 @app.route("/listar_livros",methods=['GET'])
 def listar_livros():
@@ -84,7 +85,7 @@ def editar_livro(id):
                     "autor": autor,
                     "ano": ano
                     }
-                })
+                }), 200
 
 @app.route('/deletar_livros/<int:id>', methods=['DELETE'])
 def deletar_livros(id):
@@ -97,5 +98,80 @@ def deletar_livros(id):
     cur.execute('delete from livros where id = ?', (id,))
     con.commit()
     cur.close()
-    return jsonify({"message":"Livro deletado com sucesso",'id_livro':id})
+    return jsonify({"message":"Livro deletado com sucesso",'id_livro':id}) ,200
+
+
+@app.route('/cadastrar_usuario', methods=['POST'])
+def cadastrar_usuario():
+    try:
+        dados = request.get_json()
+        nome = dados.get('nome')
+        email = dados.get('email')
+        senha = dados.get('senha')
+
+        senha_certa = senha_forte(senha)
+
+        if senha_certa == False:
+            return jsonify({'error':'Senha incorreta. A senha deve conter no minimo 8 caracteres, maiuscula, minuscula, numero e caracteres especiais'})
+        else:
+            senha_criptografada = senha_certa
+            cur = con.cursor()
+            cur.execute('SELECT 1 FROM USUARIOS WHERE EMAIL = ?', (email,))
+            if cur.fetchone():
+                return jsonify({'error':'email ja cadastrado'}), 400
+            else:
+                cur.execute("""INSERT INTO USUARIOS (Nome, Email, Senha) values (?, ?, ?)""", (nome,email,senha_criptografada))
+                con.commit()
+                return jsonify({'message':'Usuario cadastrado com susexo',
+                                'usuario':{
+                                'nome': nome,
+                                'email': email
+                                }
+                            }), 201
+
+    except Exception as e:
+        return jsonify({'message':'Erro ao cadastrar'}),500
+    finally:
+        cur.close()
+
+@app.route('/login', methods=['POST'])
+def login():
+    try:
+        dados = request.get_json()
+        email = dados.get('email')
+        senha = dados.get('senha')
+
+        cur = con.cursor()
+
+        cur.execute('SELECT 1 FROM USUARIOS WHERE Email = ?', (email,))
+        if cur.fetchone():
+            cur.execute('SELECT SENHA FROM USUARIOS WHERE Email = ?', (email,))
+            senha_guardada = cur.fetchone()[0]
+            if check_password_hash(senha_guardada, senha):
+                return jsonify({'message':'Login bem sucedido'}), 200
+            else:
+                return jsonify({'error':'Email ou senha incorretos'})
+        else:
+            return jsonify({'error':'Usuario não encontrado'})
+    except Exception as e:
+        return jsonify({'message':'Erro ao realizar o login'})
+    finally:
+        cur.close()
+
+
+@app.route('/deletar_usuario/<int:id>', methods=['DELETE'])
+def deletar_usuario(id):
+    cur = con.cursor()
+    cur.execute('select 1 from USUARIOS where id_usuario = ?', (id,))
+    if not cur.fetchone():
+        cur.close()
+        return jsonify({"error": "Usuario não encontrado"}), 404
+
+    cur.execute('delete from USUARIOS where id_usuario = ?', (id,))
+    con.commit()
+    cur.close()
+    return jsonify({"message": "Usuario deletado com sucesso"}), 200
+
+
+
 
