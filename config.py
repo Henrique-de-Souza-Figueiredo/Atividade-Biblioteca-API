@@ -4,7 +4,7 @@ SECRET_KEY = 'JENGARANQUEADO'
 DEBUG= True
 
 DB_HOST = 'localhost'
-DB_NAME = r'C:\Users\Aluno\Desktop\Atividade-Biblioteca-API-main\projeto API\BANCO\BANCO.FDB'
+DB_NAME = r'C:\Users\Aluno\Desktop\projeto-henrique-api\BANCO\BANCO.FDB'
 
 DB_USER = 'SYSDBA'
 DB_PASSWORD = 'sysdba'

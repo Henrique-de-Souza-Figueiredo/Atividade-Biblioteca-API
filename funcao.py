@@ -1,3 +1,8 @@
+import threading
+import smtplib
+from email.mime.text import MIMEText
+
+
 from flask_bcrypt import generate_password_hash, check_password_hash
 from flask import Flask, jsonify
 
@@ -26,5 +31,22 @@ def senha_forte(senha):
         return senha_criptografada
     else:
         return False
+
+def enviando_email(destinatario, assunto, mensagem):
+    user = "laisrscurso@gmail.com"
+    senha = "fkvh zoyg pujv zpdp"
+
+    msg = MIMEText(mensagem)
+    msg['subject'] = assunto
+    msg['from'] = user
+    msg['to'] = destinatario
+
+
+    server = smtplib.SMTP('smtp.gmail', port=587 )
+    server.starttls()
+    server.login(user, senha)
+    server.send_message(msg)
+    server.quit()
+
 
 

@@ -1,6 +1,6 @@
 import os
-
-from flask import Flask, jsonify, request, send_file
+import pygal
+from flask import Flask, jsonify, request, send_file, Response
 from main import app,con
 from funcao import *
 from fpdf import FPDF
@@ -221,4 +221,35 @@ def gerar_pdf_lista_livros():
     pdf.output(pdf_path)
     return send_file(pdf_path, as_attachment=True, mimetype='application/pdf')
 
+@app.route('/grafico')
+def grafico():
+    cur = con.cursor()
+    try:
+        cur.execute("""SELECT ano, count(*) from livros
+                     group by ano
+                      order by ano
+                      """)
+        resultado = cur.fetchall()
+        cur.close
+        grafico = pygal.Bar()
+        grafico.title = 'quantidade de livros por ano de publicação'
 
+        for i in resultado:
+            grafico.add(str(i[0]), i[1])
+        return Response(grafico.render(), mimetype='image/svg+xml')
+    except Exception as e:
+        return jsonify({"message": "erradao"})
+    finally:
+        cur.close()
+
+@app.route('/enviar_email', methods=['POST'])
+def enviar_email():
+    dados = request.get_json()
+    assunto = dados.get('assunto')
+    mensagem = dados.get('mensagem')
+    destinatario = dados.get('destinatario')
+
+    thread = threading.Thread(target=enviando_email(), args=(destinatario, assunto, mensagem))
+
+    thread.start()
+    return jsonify({"mensagem": "enviado com sucesso"}), 200
