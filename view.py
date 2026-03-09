@@ -1,9 +1,10 @@
 import os
 import pygal
-from flask import Flask, jsonify, request, send_file, Response
+from flask import Flask, jsonify, request, send_file, Response, make_response
 from main import app,con
 from funcao import *
 from fpdf import FPDF
+import jwt
 
 if not os.path.exists(app.config['UPLOAD_FOLDER']):
     os.makedirs(app.config['UPLOAD_FOLDER'])
@@ -11,6 +12,17 @@ if not os.path.exists(app.config['UPLOAD_FOLDER']):
 
 @app.route("/listar_livros",methods=['GET'])
 def listar_livros():
+    token= request.cookies.get('acess_token')
+    if not token:
+        return jsonify({'mensagem': 'token de autorização necessário'}), 401
+    try:
+        payload = jwt.decode(token,senha_secreta,algorithms='HS256')
+        id = payload['id']
+        print(id)
+    except jwt.ExpiredSignatureError:
+            return jsonify({'mensagem' : 'Token expirado'}),401
+    except jwt.InvalidTokenError:
+            return jsonify({'mensagem' : 'Token invalido'}),401
     try:
         cur = con.cursor()
         cur.execute('SELECT id, titulo, autor, ano FROM livros')
@@ -150,10 +162,9 @@ def cadastrar_usuario():
                             }), 201
 
     except Exception as e:
-        return jsonify({'message':'Erro ao cadastrar'}),500
+        return jsonify({'message': f'Erro ao cadastrar {e}'}),500
     finally:
         con.close()
-
 
 @app.route('/login', methods=['POST'])
 def login():
@@ -161,24 +172,33 @@ def login():
         dados = request.get_json()
         email = dados.get('email')
         senha = dados.get('senha')
-
         cur = con.cursor()
 
         cur.execute('SELECT 1 FROM USUARIOS WHERE Email = ?', (email,))
         if cur.fetchone():
-            cur.execute('SELECT SENHA FROM USUARIOS WHERE Email = ?', (email,))
-            senha_guardada = cur.fetchone()[0]
+            cur.execute('SELECT SENHA, ID_USUARIO FROM USUARIOS WHERE Email = ?', (email,))
+            infos = cur.fetchone()
+            senha_guardada = infos[0]
+            id = infos[1]
             if check_password_hash(senha_guardada, senha):
-                return jsonify({'message':'Login bem sucedido'}), 200
+                token = gerar_token(id)
+                print(token)
+                resp = make_response(jsonify({'message': 'Login bem-sucedido'}), 200)
+                resp.set_cookie('acess_token', token,
+                                httponly=True,
+                                secure=False,
+                                samesite='Lax',
+                                path='/',
+                                max_age=3600)
+                return resp
             else:
                 return jsonify({'error':'Email ou senha incorretos'})
         else:
             return jsonify({'error':'Usuario não encontrado'})
     except Exception as e:
-        return jsonify({'message':'Erro ao realizar o login'})
+        return jsonify({'message':f'Erro ao realizar o login {e}'})
     finally:
         cur.close()
-
 
 @app.route('/deletar_usuario/<int:id>', methods=['DELETE'])
 def deletar_usuario(id):

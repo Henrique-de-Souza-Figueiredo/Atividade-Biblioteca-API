@@ -1,10 +1,32 @@
 import threading
 import smtplib
 from email.mime.text import MIMEText
-
+from main import app
+import datetime
+import jwt
+senha_secreta = app.config['SECRET_KEY']
 
 from flask_bcrypt import generate_password_hash, check_password_hash
 from flask import Flask, jsonify
+
+def gerar_token(id_usuario):
+    payload = {
+        'id_usuario': id_usuario,
+        'timestamp': datetime.datetime.utcnow().isoformat()
+    }
+    print('nao gerei token')
+    token = jwt.encode(payload, senha_secreta, algorithm='HS256')
+    print("gerei")
+
+    return token
+
+def remove_bearer(token):
+    if token.startswith('Bearer '):
+        return token[len('Bearer '):]
+    else:
+        return token
+
+
 
 def senha_forte(senha):
     numeroCaracteres = False
