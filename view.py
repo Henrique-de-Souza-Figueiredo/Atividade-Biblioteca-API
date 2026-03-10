@@ -13,12 +13,12 @@ if not os.path.exists(app.config['UPLOAD_FOLDER']):
 @app.route("/listar_livros",methods=['GET'])
 def listar_livros():
     token= request.cookies.get('acess_token')
+
+    print(token)
     if not token:
         return jsonify({'mensagem': 'token de autorização necessário'}), 401
     try:
         payload = jwt.decode(token,senha_secreta,algorithms='HS256')
-        id = payload['id']
-        print(id)
     except jwt.ExpiredSignatureError:
             return jsonify({'mensagem' : 'Token expirado'}),401
     except jwt.InvalidTokenError:
@@ -172,6 +172,8 @@ def login():
         dados = request.get_json()
         email = dados.get('email')
         senha = dados.get('senha')
+        print(senha)
+        print(email)
         cur = con.cursor()
 
         cur.execute('SELECT 1 FROM USUARIOS WHERE Email = ?', (email,))
